@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Purchases — Zepto IMS{% endblock %}
+{% block page_title %}Purchase Orders{% endblock %}
+
+{% block content %}
+<div class="page-header mb-20">
+  <h2 class="page-h2">Purchase Orders <span class="count-badge">{{ purchase_orders|length }}</span></h2>
+  {% if session.role in ['admin','manager'] %}
+  <a href="{{ url_for('add_purchase') }}" class="btn btn-primary">
+    <i class="fa-solid fa-plus"></i> New Purchase Order
+  </a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-body no-pad">
+    {% if purchase_orders %}
+    <table class="table table-hover">
+      <thead>
+        <tr><th>#</th><th>Supplier</th><th>Ordered By</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for po in purchase_orders %}
+        <tr>
+          <td class="fw-600">#{{ po.id }}</td>
+          <td>{{ po.supplier_name or 'Unknown' }}</td>
+          <td>{{ po.ordered_by_name or '—' }}</td>
+          <td class="fw-600">
+            {% if session.role == 'staff' %}
+            <span style="filter: blur(3px); user-select: none; opacity: 0.6;">₹--,---.--</span>
+            {% else %}
+            ₹{{ "{:,.2f}".format(po.total_amount) }}
+            {% endif %}
+          </td>
+          <td>
+            {% if po.status == 'received' %}
+              <span class="status-badge status-success">Received</span>
+            {% elif po.status == 'pending' %}
+              <span class="status-badge status-warning">Pending</span>
+            {% else %}
+              <span class="status-badge status-danger">Cancelled</span>
+            {% endif %}
+          </td>
+          <td class="text-gray">{{ po.order_date.strftime('%d %b %Y') if po.order_date else '' }}</td>
+          <td>
+            {% if po.status == 'pending' and session.role in ['admin','manager'] %}
+            <form method="POST" action="{{ url_for('receive_purchase', po_id=po.id) }}" style="display:inline"
+                  onsubmit="return confirm('Mark this order as received? This will update stock levels.')">
+              <button type="submit" class="btn btn-sm btn-primary">
+                <i class="fa-solid fa-check"></i> Receive
+              </button>
+            </form>
+            {% else %}
+            <span class="text-gray">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <i class="fa-solid fa-cart-plus"></i>
+      <h3>No purchase orders yet</h3>
+      {% if session.role in ['admin','manager'] %}
+      <a href="{{ url_for('add_purchase') }}" class="btn btn-primary mt-16">
+        <i class="fa-solid fa-plus"></i> Create First Order
+      </a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

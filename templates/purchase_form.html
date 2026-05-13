@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}New Purchase Order — Zepto IMS{% endblock %}
+{% block page_title %}New Purchase Order{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <div class="card form-card-wide">
+    <div class="card-header">
+      <h3><i class="fa-solid fa-cart-plus"></i> Create Purchase Order</h3>
+      <a href="{{ url_for('purchases') }}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-arrow-left"></i> Back
+      </a>
+    </div>
+    <div class="card-body">
+      <form method="POST" id="purchaseForm">
+        <div class="form-grid-2 mb-20">
+          <div class="form-group">
+            <label>Supplier</label>
+            <select name="supplier_id">
+              <option value="">Select supplier</option>
+              {% for s in suppliers %}
+              <option value="{{ s.id }}">{{ s.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Expected Delivery Date</label>
+            <input type="date" name="expected_date"/>
+          </div>
+          <div class="form-group span-2">
+            <label>Notes</label>
+            <textarea name="notes" rows="2" placeholder="Optional notes…"></textarea>
+          </div>
+        </div>
+
+        <h4 class="section-title"><i class="fa-solid fa-list"></i> Order Items</h4>
+        <div class="order-items-table">
+          <table class="table" id="orderItemsTable">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Quantity</th>
+                <th>Unit Cost (₹)</th>
+                <th>Total</th>
+                <th><button type="button" class="btn-icon btn-icon-green" onclick="addItemRow()"><i class="fa-solid fa-plus"></i></button></th>
+              </tr>
+            </thead>
+            <tbody id="itemsBody">
+              <tr class="item-row">
+                <td>
+                  <select name="product_id[]" class="product-select" onchange="fillCost(this)">
+                    <option value="">Select product</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}" data-cost="{{ p.mrp }}">{{ p.name }}</option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td><input type="number" name="quantity[]" class="qty-input" value="1" min="1" oninput="calcRowTotal(this)"/></td>
+                <td><input type="number" name="unit_cost[]" class="cost-input" value="0" step="0.01" min="0" oninput="calcRowTotal(this)"/></td>
+                <td class="row-total fw-600">₹0.00</td>
+                <td><button type="button" class="btn-icon btn-icon-red" onclick="removeRow(this)"><i class="fa-solid fa-minus"></i></button></td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3" class="text-right fw-600">Grand Total</td>
+                <td id="grandTotal" class="fw-600 text-green">₹0.00</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="form-actions mt-20">
+          <a href="{{ url_for('purchases') }}" class="btn btn-outline">Cancel</a>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-cart-plus"></i> Create Order
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+const productsData = {{ products | tojson }};
+
+function addItemRow() {
+  const tbody = document.getElementById('itemsBody');
+  const row   = tbody.rows[0].cloneNode(true);
+  row.querySelector('.product-select').value = '';
+  row.querySelector('.qty-input').value  = '1';
+  row.querySelector('.cost-input').value = '0';
+  row.querySelector('.row-total').textContent = '₹0.00';
+  tbody.appendChild(row);
+}
+
+function removeRow(btn) {
+  const tbody = document.getElementById('itemsBody');
+  if (tbody.rows.length > 1) btn.closest('tr').remove();
+  updateGrandTotal();
+}
+
+function fillCost(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  const cost = opt.dataset.cost || 0;
+  const row  = sel.closest('tr');
+  row.querySelector('.cost-input').value = parseFloat(cost).toFixed(2);
+  calcRowTotal(sel);
+}
+
+function calcRowTotal(el) {
+  const row  = el.closest('tr');
+  const qty  = parseFloat(row.querySelector('.qty-input').value) || 0;
+  const cost = parseFloat(row.querySelector('.cost-input').value) || 0;
+  row.querySelector('.row-total').textContent = '₹' + (qty * cost).toFixed(2);
+  updateGrandTotal();
+}
+
+function updateGrandTotal() {
+  let total = 0;
+  document.querySelectorAll('.row-total').forEach(el => {
+    total += parseFloat(el.textContent.replace('₹','')) || 0;
+  });
+  document.getElementById('grandTotal').textContent = '₹' + total.toFixed(2);
+}
+</script>
+{% endblock %}

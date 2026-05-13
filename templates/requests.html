@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Requests — Zepto IMS{% endblock %}
+{% block page_title %}Internal Requests{% endblock %}
+
+{% block content %}
+<div class="page-header mb-20">
+  <h2 class="page-h2">Requests Center</h2>
+  <button class="btn btn-primary" onclick="openModal('addRequestModal')">
+    <i class="fa-solid fa-paper-plane"></i> New Request
+  </button>
+</div>
+
+<div class="card mb-20">
+  <div class="card-header">
+    <h3><i class="fa-regular fa-envelope"></i> Request History</h3>
+  </div>
+  <div class="card-body no-pad">
+    {% if requests_list %}
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Sender</th>
+          <th>Recipient</th>
+          <th>Subject</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in requests_list %}
+        <tr>
+          <td class="text-gray">{{ r.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+          <td>
+             <span class="fw-500">{{ r.sender_name }}</span> 
+             <span class="badge" style="font-size:0.7em;">{{ r.sender_role|capitalize }}</span>
+          </td>
+          <td><span class="badge" style="background:#e2e8f0;color:#334155;">{{ r.recipient_role|capitalize }}</span></td>
+          <td class="fw-500">{{ r.subject }}</td>
+          <td>
+            {% if r.status == 'pending' %}
+              <span class="badge badge-orange">Pending</span>
+            {% elif r.status == 'replied' %}
+              <span class="badge badge-green">Replied</span>
+            {% else %}
+              <span class="badge badge-gray">Closed</span>
+            {% endif %}
+          </td>
+          <td>
+            <button class="btn btn-sm btn-outline" onclick="viewRequest({{ r.id }}, `{{ r.subject | safe }}`, `{{ r.message | safe }}`, `{{ r.feedback or '' | safe }}`, '{{ r.status }}', `{{ r.sender_role }}`, `{{ r.recipient_role }}`)">
+              View
+            </button>
+            {% if (session.role == 'admin' or (session.role == 'manager' and r.recipient_role == 'manager')) %}
+                {% if r.status == 'pending' %}
+                <button class="btn btn-sm btn-primary" onclick="replyRequest({{ r.id }}, `{{ r.subject | safe }}`)">
+                  Reply
+                </button>
+                {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <i class="fa-regular fa-envelope-open"></i>
+      <h3>No requests found</h3>
+      <p>Your inbox and sent items are clear.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- New Request Modal -->
+<div class="modal-overlay" id="addRequestModal" onclick="closeOnBackdrop(event,'addRequestModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa-solid fa-paper-plane"></i> Send Request</h3>
+      <button class="modal-close" onclick="closeModal('addRequestModal')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('add_request') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Recipient Role <span class="required">*</span></label>
+          <select name="recipient_role" class="form-control" required>
+            {% if session.role in ['staff'] %}
+            <option value="manager">Manager</option>
+            <option value="admin">Admin</option>
+            {% elif session.role in ['manager'] %}
+            <option value="admin">Admin</option>
+            {% endif %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Subject <span class="required">*</span></label>
+          <input type="text" name="subject" required placeholder="Brief description of request" maxlength="150" />
+        </div>
+        <div class="form-group">
+          <label>Message <span class="required">*</span></label>
+          <textarea name="message" rows="5" required placeholder="Detail your request here..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('addRequestModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Send Request</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- View Request Modal -->
+<div class="modal-overlay" id="viewRequestModal" onclick="closeOnBackdrop(event,'viewRequestModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa-solid fa-file-lines"></i> Request Details</h3>
+      <button class="modal-close" onclick="closeModal('viewRequestModal')">&times;</button>
+    </div>
+    <div class="modal-body">
+        <h4 id="viewReqSubject" style="margin-top:0; margin-bottom:10px;"></h4>
+        <div class="form-group" style="background:#f8fafc; padding:15px; border-radius:6px; border:1px solid #e2e8f0;">
+            <label class="text-gray" style="font-size:0.8em; margin-bottom:5px;">Message:</label>
+            <div id="viewReqMessage" style="white-space: pre-wrap; font-size: 0.95em;"></div>
+        </div>
+        <div id="viewReqFeedbackContainer" style="display:none; background:#ecfdf5; padding:15px; border-radius:6px; border:1px solid #a7f3d0; margin-top:15px;">
+            <label class="text-green" style="font-size:0.8em; margin-bottom:5px;"><i class="fa-solid fa-reply"></i> Feedback/Reply:</label>
+            <div id="viewReqFeedback" style="white-space: pre-wrap; font-size: 0.95em;"></div>
+        </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" onclick="closeModal('viewRequestModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reply Modal -->
+<div class="modal-overlay" id="replyRequestModal" onclick="closeOnBackdrop(event,'replyRequestModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa-solid fa-reply"></i> Reply to Request</h3>
+      <button class="modal-close" onclick="closeModal('replyRequestModal')">&times;</button>
+    </div>
+    <form id="replyReqForm" method="POST" action="">
+      <div class="modal-body">
+        <p class="text-gray" style="margin-bottom:15px;">Replying to: <strong id="replyReqSubjectText"></strong></p>
+        <div class="form-group">
+          <label>Feedback / Response <span class="required">*</span></label>
+          <textarea name="feedback" rows="4" required placeholder="Type your response here..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Update Status</label>
+          <select name="status" class="form-control">
+            <option value="replied">Replied (Keep Open)</option>
+            <option value="closed">Closed (Resolved)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('replyRequestModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Send Reply</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function viewRequest(id, subject, message, feedback, status, senderRole, recipientRole) {
+    document.getElementById('viewReqSubject').innerText = subject;
+    document.getElementById('viewReqMessage').innerText = message;
+    
+    if (feedback && feedback.trim() !== '' && feedback !== 'None') {
+        document.getElementById('viewReqFeedback').innerText = feedback;
+        document.getElementById('viewReqFeedbackContainer').style.display = 'block';
+    } else {
+        document.getElementById('viewReqFeedbackContainer').style.display = 'none';
+        if(status === 'pending') {
+            document.getElementById('viewReqFeedbackContainer').style.display = 'block';
+            document.getElementById('viewReqFeedback').innerHTML = '<em>Waiting for response...</em>';
+        }
+    }
+    openModal('viewRequestModal');
+}
+
+function replyRequest(id, subject) {
+    document.getElementById('replyReqSubjectText').innerText = subject;
+    document.getElementById('replyReqForm').action = '/requests/reply/' + id;
+    openModal('replyRequestModal');
+}
+</script>
+{% endblock %}

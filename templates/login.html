@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Login — Zepto IMS{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-logo"><i class="fa-solid fa-boxes-stacked"></i></div>
+      <h1>Zepto IMS</h1>
+      <p>Inventory & Stock Management System</p>
+    </div>
+    <ul class="auth-features">
+      <li><i class="fa-solid fa-check-circle"></i> Real-time stock tracking</li>
+      <li><i class="fa-solid fa-check-circle"></i> Smart low-stock alerts</li>
+      <li><i class="fa-solid fa-check-circle"></i> Sales & purchase management</li>
+      <li><i class="fa-solid fa-check-circle"></i> Analytics & reports</li>
+      <li><i class="fa-solid fa-check-circle"></i> Multi-role user access</li>
+    </ul>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <h2>Welcome Back</h2>
+        <p>Sign in to your account</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      {% for cat, msg in messages %}
+      <div class="flash flash-{{ cat }} mb-16">
+        <i class="fa-solid fa-circle-xmark"></i> {{ msg }}
+      </div>
+      {% endfor %}
+      {% endif %}
+      {% endwith %}
+
+      <div class="auth-role-tabs">
+        <button class="role-tab active" data-role="admin" data-user="admin" data-pass="Admin@123" onclick="selectRole(this)">
+          <i class="fa-solid fa-user-shield"></i>
+          <span>Admin</span>
+        </button>
+        <button class="role-tab" data-role="manager" data-user="manager" data-pass="Manager@123" onclick="selectRole(this)">
+          <i class="fa-solid fa-user-tie"></i>
+          <span>Manager</span>
+        </button>
+        <button class="role-tab" data-role="staff" data-user="staff1" data-pass="Staff@123" onclick="selectRole(this)">
+          <i class="fa-solid fa-user-tag"></i>
+          <span>Staff</span>
+        </button>
+      </div>
+
+      <form method="POST" action="{{ url_for('login') }}" class="auth-form" id="loginForm">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-user input-icon"></i>
+            <input type="text" id="username" name="username" required value="admin" autocomplete="username"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrapper">
+            <i class="fa-solid fa-lock input-icon"></i>
+            <input type="password" id="password" name="password" required value="Admin@123" autocomplete="current-password"/>
+            <button type="button" class="pw-toggle" onclick="togglePw('password',this)">
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function selectRole(btn) {
+  document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  
+  const role = btn.dataset.role;
+  document.getElementById('username').value = btn.dataset.user;
+  document.getElementById('password').value = btn.dataset.pass;
+  
+  // Change button color based on role
+  const loginBtn = document.getElementById('loginBtn');
+  loginBtn.className = 'btn btn-full'; // reset
+  if(role === 'admin') {
+    loginBtn.classList.add('btn-primary-purple');
+  } else if(role === 'manager') {
+    loginBtn.classList.add('btn-primary'); // Default blue
+  } else {
+    loginBtn.classList.add('btn-primary-green');
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Zepto IMS{% endblock %}</title>
+  <meta name="description" content="Zepto Inventory & Stock Management System — Real-time stock tracking, analytics, and smart replenishment."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% if 'user_id' in session %}
+<!-- ─── SIDEBAR ─── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-logo">
+      <i class="fa-solid fa-boxes-stacked"></i>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">Zepto IMS</span>
+      <span class="brand-tagline">Inventory System</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section-label">MAIN</div>
+    <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">
+      <i class="fa-solid fa-gauge-high"></i><span>Dashboard</span>
+    </a>
+    <a href="{{ url_for('products') }}" class="nav-item {% if 'product' in request.endpoint %}active{% endif %}">
+      <i class="fa-solid fa-box"></i><span>Products</span>
+    </a>
+    <a href="{{ url_for('categories') }}" class="nav-item {% if 'categor' in request.endpoint %}active{% endif %}">
+      <i class="fa-solid fa-tags"></i><span>Categories</span>
+    </a>
+    <a href="{{ url_for('suppliers') }}" class="nav-item {% if 'supplier' in request.endpoint %}active{% endif %}">
+      <i class="fa-solid fa-truck"></i><span>Suppliers</span>
+    </a>
+
+    <div class="nav-section-label">TRANSACTIONS</div>
+    <a href="{{ url_for('purchases') }}" class="nav-item {% if 'purchase' in request.endpoint %}active{% endif %}">
+      <i class="fa-solid fa-cart-plus"></i><span>Purchases</span>
+    </a>
+    <a href="{{ url_for('sales') }}" class="nav-item {% if 'sale' in request.endpoint %}active{% endif %}">
+      <i class="fa-solid fa-cash-register"></i><span>Sales</span>
+    </a>
+    <a href="{{ url_for('stock_movements') }}" class="nav-item {% if 'stock_movement' in request.endpoint %}active{% endif %}">
+      <i class="fa-solid fa-arrows-rotate"></i><span>Stock Movements</span>
+    </a>
+
+    <div class="nav-section-label">INSIGHTS</div>
+    {% if session.role in ['admin', 'manager'] %}
+    <a href="{{ url_for('reports') }}" class="nav-item {% if request.endpoint=='reports' %}active{% endif %}">
+      <i class="fa-solid fa-chart-bar"></i><span>Reports</span>
+    </a>
+    {% endif %}
+    <a href="{{ url_for('alerts') }}" class="nav-item {% if request.endpoint=='alerts' %}active{% endif %}">
+      <i class="fa-solid fa-bell"></i>
+      <span>Alerts</span>
+      {% if low_stock_count > 0 %}
+      <span class="badge-alert">{{ low_stock_count }}</span>
+      {% endif %}
+    </a>
+
+    <div class="nav-section-label">TEAM & COMM</div>
+    {% if session.role in ['admin', 'manager'] %}
+    <a href="{{ url_for('users') }}" class="nav-item {% if 'user' in request.endpoint and request.endpoint != 'profile' and request.endpoint != 'user_requests' %}active{% endif %}">
+      <i class="fa-solid fa-users"></i><span>{% if session.role == 'admin' %}All Users{% else %}Manage Staff{% endif %}</span>
+    </a>
+    {% endif %}
+    <a href="{{ url_for('user_requests') }}" class="nav-item {% if 'request' in request.endpoint %}active{% endif %}">
+      <i class="fa-solid fa-envelope"></i><span>Requests</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <a href="{{ url_for('profile') }}" class="user-info">
+      <div class="user-avatar">{{ session.full_name[0] | upper }}</div>
+      <div class="user-details">
+        <span class="user-name">{{ session.full_name }}</span>
+        <span class="user-role">{{ session.role | capitalize }}</span>
+      </div>
+    </a>
+    <a href="{{ url_for('logout') }}" class="logout-btn" title="Logout">
+      <i class="fa-solid fa-right-from-bracket"></i>
+    </a>
+  </div>
+</aside>
+
+<!-- ─── MAIN CONTENT ─── -->
+<div class="main-wrapper">
+  <header class="topbar">
+    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+    <div class="topbar-actions">
+      {% if low_stock_count > 0 %}
+      <a href="{{ url_for('alerts') }}" class="topbar-alert-btn">
+        <i class="fa-solid fa-bell"></i>
+        <span class="alert-badge">{{ low_stock_count }}</span>
+      </a>
+      {% endif %}
+      <span class="topbar-date"><i class="fa-regular fa-clock"></i> {{ now.strftime('%d %b %Y') }}</span>
+    </div>
+  </header>
+
+  <main class="content-area">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container" id="flashContainer">
+      {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">
+        <i class="fa-solid {% if category=='success' %}fa-circle-check{% elif category=='danger' %}fa-circle-xmark{% elif category=='warning' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}"></i>
+        {{ message }}
+        <button onclick="this.parentElement.remove()" class="flash-close">&times;</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+{% else %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

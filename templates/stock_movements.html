@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Stock Movements — Zepto IMS{% endblock %}
+{% block page_title %}Stock Movements{% endblock %}
+
+{% block content %}
+<div class="page-header mb-20">
+  <h2 class="page-h2">Stock Movement Ledger</h2>
+  <span class="text-gray">Complete audit trail of all inventory changes</span>
+</div>
+
+<div class="card">
+  <div class="card-body no-pad">
+    {% if movements %}
+    <table class="table table-hover">
+      <thead>
+        <tr>
+          <th>Date & Time</th>
+          <th>Product</th>
+          <th>Type</th>
+          <th>Change</th>
+          <th>Stock After</th>
+          <th>Reference</th>
+          <th>Performed By</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in movements %}
+        <tr>
+          <td class="text-gray">{{ m.created_at.strftime('%d %b %Y %H:%M') if m.created_at else '' }}</td>
+          <td>
+            <a href="{{ url_for('view_product', pid=m.product_id) }}" class="link-text">{{ m.product_name or '—' }}</a>
+          </td>
+          <td>
+            <span class="status-badge
+              {% if m.movement_type == 'purchase'   %}status-success
+              {% elif m.movement_type == 'sale'      %}status-blue
+              {% elif m.movement_type == 'return'    %}status-warning
+              {% else %}status-gray{% endif %}">
+              <i class="fa-solid fa-{% if m.movement_type=='purchase' %}arrow-down{% elif m.movement_type=='sale' %}arrow-up{% elif m.movement_type=='return' %}rotate-left{% else %}wrench{% endif %}"></i>
+              {{ m.movement_type | capitalize }}
+            </span>
+          </td>
+          <td class="fw-600 {% if m.quantity_change > 0 %}text-green{% else %}text-red{% endif %}">
+            {{ '+' if m.quantity_change > 0 else '' }}{{ m.quantity_change }}
+          </td>
+          <td class="fw-500">{{ m.quantity_after }}</td>
+          <td class="text-gray">
+            {{ m.reference_type or '—' }}
+            {% if m.reference_id %}<span class="badge badge-gray">#{{ m.reference_id }}</span>{% endif %}
+          </td>
+          <td>{{ m.user_name or '—' }}</td>
+          <td class="text-gray">{{ m.notes or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <i class="fa-solid fa-arrows-rotate"></i>
+      <h3>No stock movements yet</h3>
+      <p>Movements will appear here as you make purchases and sales.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if total_pages > 1 %}
+  <div class="card-footer">
+    <div class="pagination">
+      {% if page > 1 %}
+      <a href="?page={{ page-1 }}" class="page-btn"><i class="fa-solid fa-chevron-left"></i></a>
+      {% endif %}
+      {% for p_num in range(1, total_pages+1) %}
+        {% if p_num == page %}
+          <span class="page-btn page-btn-active">{{ p_num }}</span>
+        {% elif p_num <= 2 or p_num > total_pages-2 or (p_num >= page-2 and p_num <= page+2) %}
+          <a href="?page={{ p_num }}" class="page-btn">{{ p_num }}</a>
+        {% elif p_num == 3 or p_num == total_pages-2 %}
+          <span class="page-ellipsis">…</span>
+        {% endif %}
+      {% endfor %}
+      {% if page < total_pages %}
+      <a href="?page={{ page+1 }}" class="page-btn"><i class="fa-solid fa-chevron-right"></i></a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

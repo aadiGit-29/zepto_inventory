@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}New Sale — Zepto IMS{% endblock %}
+{% block page_title %}New Sale{% endblock %}
+
+{% block content %}
+<div class="form-page">
+  <div class="card form-card-wide">
+    <div class="card-header">
+      <h3><i class="fa-solid fa-cash-register"></i> Record Sale</h3>
+      <a href="{{ url_for('sales') }}" class="btn btn-outline btn-sm">
+        <i class="fa-solid fa-arrow-left"></i> Back
+      </a>
+    </div>
+    <div class="card-body">
+      <form method="POST" id="saleForm">
+        <div class="form-grid-2 mb-20">
+          <div class="form-group">
+            <label>Customer Name</label>
+            <div class="input-wrapper">
+              <i class="fa-solid fa-user input-icon"></i>
+              <input type="text" name="customer_name" placeholder="Walk-in Customer"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Notes</label>
+            <input type="text" name="notes" placeholder="Optional notes…"/>
+          </div>
+        </div>
+
+        <h4 class="section-title"><i class="fa-solid fa-list"></i> Items Sold</h4>
+        <div class="order-items-table">
+          <table class="table" id="saleItemsTable">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Available</th>
+                <th>Qty</th>
+                <th>Unit Price (₹)</th>
+                <th>Total</th>
+                <th><button type="button" class="btn-icon btn-icon-green" onclick="addSaleRow()"><i class="fa-solid fa-plus"></i></button></th>
+              </tr>
+            </thead>
+            <tbody id="saleItemsBody">
+              <tr class="sale-row">
+                <td>
+                  <select name="product_id[]" class="product-select" onchange="fillSalePrice(this)">
+                    <option value="">Select product</option>
+                    {% for p in products %}
+                    <option value="{{ p.id }}" data-price="{{ p.selling_price }}" data-avail="{{ p.available_quantity }}">
+                      {{ p.name }}
+                    </option>
+                    {% endfor %}
+                  </select>
+                </td>
+                <td class="avail-qty text-gray">—</td>
+                <td><input type="number" name="quantity[]" class="qty-input" value="1" min="1" oninput="calcSaleRow(this)"/></td>
+                <td><input type="number" name="unit_price[]" class="price-input" value="0" step="0.01" min="0" oninput="calcSaleRow(this)"/></td>
+                <td class="row-total fw-600">₹0.00</td>
+                <td><button type="button" class="btn-icon btn-icon-red" onclick="removeSaleRow(this)"><i class="fa-solid fa-minus"></i></button></td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="4" class="text-right fw-600">Grand Total</td>
+                <td id="grandTotal" class="fw-600 text-green">₹0.00</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="form-actions mt-20">
+          <a href="{{ url_for('sales') }}" class="btn btn-outline">Cancel</a>
+          <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-cash-register"></i> Record Sale
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+const saleProducts = {{ products | tojson }};
+
+function addSaleRow() {
+  const tbody = document.getElementById('saleItemsBody');
+  const tmpl  = tbody.rows[0].cloneNode(true);
+  tmpl.querySelector('.product-select').value = '';
+  tmpl.querySelector('.avail-qty').textContent = '—';
+  tmpl.querySelector('.qty-input').value   = '1';
+  tmpl.querySelector('.price-input').value = '0';
+  tmpl.querySelector('.row-total').textContent = '₹0.00';
+  tbody.appendChild(tmpl);
+}
+
+function removeSaleRow(btn) {
+  const tbody = document.getElementById('saleItemsBody');
+  if (tbody.rows.length > 1) btn.closest('tr').remove();
+  updateSaleTotal();
+}
+
+function fillSalePrice(sel) {
+  const opt   = sel.options[sel.selectedIndex];
+  const price = opt.dataset.price || 0;
+  const avail = opt.dataset.avail || '—';
+  const row   = sel.closest('tr');
+  row.querySelector('.price-input').value    = parseFloat(price).toFixed(2);
+  row.querySelector('.avail-qty').textContent = avail;
+  calcSaleRow(sel);
+}
+
+function calcSaleRow(el) {
+  const row   = el.closest('tr');
+  const qty   = parseFloat(row.querySelector('.qty-input').value)   || 0;
+  const price = parseFloat(row.querySelector('.price-input').value) || 0;
+  row.querySelector('.row-total').textContent = '₹' + (qty * price).toFixed(2);
+  updateSaleTotal();
+}
+
+function updateSaleTotal() {
+  let total = 0;
+  document.querySelectorAll('.row-total').forEach(el => {
+    total += parseFloat(el.textContent.replace('₹','')) || 0;
+  });
+  document.getElementById('grandTotal').textContent = '₹' + total.toFixed(2);
+}
+</script>
+{% endblock %}

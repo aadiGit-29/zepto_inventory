@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Alerts — Zepto IMS{% endblock %}
+{% block page_title %}Stock Alerts{% endblock %}
+
+{% block content %}
+
+<!-- Summary Banners -->
+<div class="kpi-grid mb-20">
+  <div class="kpi-card kpi-orange">
+    <div class="kpi-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    <div class="kpi-data">
+      <span class="kpi-value">{{ low_stock|length }}</span>
+      <span class="kpi-label">Low Stock Items</span>
+    </div>
+  </div>
+  <div class="kpi-card kpi-red">
+    <div class="kpi-icon"><i class="fa-solid fa-ban"></i></div>
+    <div class="kpi-data">
+      <span class="kpi-value">{{ out_of_stock|length }}</span>
+      <span class="kpi-label">Out of Stock Items</span>
+    </div>
+  </div>
+</div>
+
+<!-- Low Stock Table -->
+<div class="card mb-20">
+  <div class="card-header">
+    <h3><i class="fa-solid fa-triangle-exclamation text-orange"></i> Low Stock Products</h3>
+    <span class="badge badge-orange">{{ low_stock|length }} items</span>
+  </div>
+  <div class="card-body no-pad">
+    {% if low_stock %}
+    <table class="table table-hover">
+      <thead>
+        <tr><th>Product</th><th>Category</th><th>Supplier</th><th>Available</th><th>Reorder At</th><th>Deficit</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for p in low_stock %}
+        <tr>
+          <td>
+            <a href="{{ url_for('view_product', pid=p.id) }}" class="link-text fw-500">{{ p.name }}</a>
+          </td>
+          <td><span class="badge badge-blue">{{ p.category_name }}</span></td>
+          <td class="text-gray">{{ p.supplier_name or '—' }}</td>
+          <td class="fw-600 {% if p.available_quantity == 0 %}text-red{% else %}text-orange{% endif %}">
+            {{ p.available_quantity }}
+          </td>
+          <td>{{ p.reorder_level }}</td>
+          <td class="fw-600 text-red">{{ p.reorder_level - p.available_quantity }}</td>
+          <td>
+            {% if session.role in ['admin','manager'] %}
+            <a href="{{ url_for('add_purchase') }}" class="btn btn-sm btn-primary">
+              <i class="fa-solid fa-cart-plus"></i> Order Now
+            </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state-sm">
+      <i class="fa-solid fa-circle-check text-green"></i>
+      <p>All products are above reorder level — no low stock alerts!</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Out of Stock Table -->
+<div class="card">
+  <div class="card-header">
+    <h3><i class="fa-solid fa-ban text-red"></i> Out of Stock Products</h3>
+    <span class="badge badge-red">{{ out_of_stock|length }} items</span>
+  </div>
+  <div class="card-body no-pad">
+    {% if out_of_stock %}
+    <table class="table table-hover">
+      <thead>
+        <tr><th>Product</th><th>Category</th><th>Reorder Level</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        {% for p in out_of_stock %}
+        <tr>
+          <td><a href="{{ url_for('view_product', pid=p.id) }}" class="link-text fw-500">{{ p.name }}</a></td>
+          <td><span class="badge badge-blue">{{ p.category_name }}</span></td>
+          <td>{{ p.reorder_level }}</td>
+          <td>
+            {% if session.role in ['admin','manager'] %}
+            <a href="{{ url_for('add_purchase') }}" class="btn btn-sm btn-primary">
+              <i class="fa-solid fa-cart-plus"></i> Restock
+            </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state-sm">
+      <i class="fa-solid fa-circle-check text-green"></i>
+      <p>No products are out of stock right now!</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

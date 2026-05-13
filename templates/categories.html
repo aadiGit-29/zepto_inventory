@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Categories — Zepto IMS{% endblock %}
+{% block page_title %}Categories{% endblock %}
+
+{% block content %}
+<div class="page-header mb-20">
+  <h2 class="page-h2">Product Categories <span class="count-badge">{{ categories|length }}</span></h2>
+  {% if session.role in ['admin','manager'] %}
+  <button class="btn btn-primary" onclick="openModal('addCategoryModal')">
+    <i class="fa-solid fa-plus"></i> Add Category
+  </button>
+  {% endif %}
+</div>
+
+<div class="categories-grid">
+  {% for c in categories %}
+  <div class="cat-card">
+    <div class="cat-icon">
+      <i class="fa-solid fa-tag"></i>
+    </div>
+    <div class="cat-info">
+      <h4>{{ c.name }}</h4>
+      <p class="text-gray">{{ c.description or 'No description' }}</p>
+      <span class="cat-count">{{ c.product_count }} product{{ 's' if c.product_count != 1 }}</span>
+    </div>
+    {% if session.role in ['admin','manager'] %}
+    <div class="cat-actions">
+      <button class="btn-icon btn-icon-green" onclick="openEditModal({{ c.id }}, '{{ c.name|e }}', '{{ c.description|e }}')" title="Edit">
+        <i class="fa-solid fa-pen"></i>
+      </button>
+      {% if session.role == 'admin' %}
+      <form method="POST" action="{{ url_for('delete_category', cid=c.id) }}" style="display:inline"
+            onsubmit="return confirm('Delete category \'{{ c.name }}\'?')">
+        <button type="submit" class="btn-icon btn-icon-red" title="Delete" {% if c.product_count > 0 %}disabled{% endif %}>
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  {% if not categories %}
+  <div class="empty-state">
+    <i class="fa-solid fa-tags"></i>
+    <h3>No categories yet</h3>
+    <p>Add your first category to organise products.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Add Category Modal -->
+<div class="modal-overlay" id="addCategoryModal" onclick="closeOnBackdrop(event,'addCategoryModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa-solid fa-plus"></i> Add Category</h3>
+      <button class="modal-close" onclick="closeModal('addCategoryModal')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('add_category') }}">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Category Name <span class="required">*</span></label>
+          <input type="text" name="name" required placeholder="e.g. Dairy Products"/>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" rows="2" placeholder="Optional description…"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('addCategoryModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Category Modal -->
+<div class="modal-overlay" id="editCategoryModal" onclick="closeOnBackdrop(event,'editCategoryModal')">
+  <div class="modal">
+    <div class="modal-header">
+      <h3><i class="fa-solid fa-pen"></i> Edit Category</h3>
+      <button class="modal-close" onclick="closeModal('editCategoryModal')">&times;</button>
+    </div>
+    <form method="POST" id="editCatForm" action="">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Category Name <span class="required">*</span></label>
+          <input type="text" name="name" id="editCatName" required/>
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea name="description" id="editCatDesc" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="closeModal('editCategoryModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function openEditModal(id, name, desc) {
+  document.getElementById('editCatName').value = name;
+  document.getElementById('editCatDesc').value = desc;
+  document.getElementById('editCatForm').action = '/categories/edit/' + id;
+  openModal('editCategoryModal');
+}
+</script>
+{% endblock %}

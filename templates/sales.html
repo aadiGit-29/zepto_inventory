@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Sales — Zepto IMS{% endblock %}
+{% block page_title %}Sales Orders{% endblock %}
+
+{% block content %}
+<div class="page-header mb-20">
+  <h2 class="page-h2">Sales Orders <span class="count-badge">{{ sales_orders|length }}</span></h2>
+  <a href="{{ url_for('add_sale') }}" class="btn btn-primary">
+    <i class="fa-solid fa-plus"></i> New Sale
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-body no-pad">
+    {% if sales_orders %}
+    <table class="table table-hover">
+      <thead>
+        <tr><th>#</th><th>Customer</th><th>Sold By</th><th>Total</th><th>Date</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for so in sales_orders %}
+        <tr>
+          <td class="fw-600">#{{ so.id }}</td>
+          <td>{{ so.customer_name or 'Walk-in' }}</td>
+          <td>{{ so.sold_by_name or '—' }}</td>
+          <td class="fw-600 text-green">₹{{ "{:,.2f}".format(so.total_amount) }}</td>
+          <td class="text-gray">{{ so.sale_date.strftime('%d %b %Y, %H:%M') if so.sale_date else '' }}</td>
+          <td>
+            <a href="{{ url_for('view_sale', so_id=so.id) }}" class="btn-icon btn-icon-blue" title="View Details">
+              <i class="fa-solid fa-eye"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+      <i class="fa-solid fa-cash-register"></i>
+      <h3>No sales recorded yet</h3>
+      <a href="{{ url_for('add_sale') }}" class="btn btn-primary mt-16">
+        <i class="fa-solid fa-plus"></i> Record First Sale
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
